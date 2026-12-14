@@ -1,0 +1,102 @@
+{
+  "run": "runs/quick_frac1.0",
+  "n": 2000,
+  "noise_floor_fid": 7.963164906131226,
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": true,
+    "gpu": "NVIDIA A100-PCIE-40GB MIG 1g.10gb",
+    "host": "n0802",
+    "slurm_job": "1778273"
+  },
+  "ddpm": [
+    {
+      "sampler": "ddpm",
+      "steps": 1000,
+      "seed": 0,
+      "fid": 37.02564461347066,
+      "sec_per_img": 0.29426981341838837
+    },
+    {
+      "sampler": "ddpm",
+      "steps": 250,
+      "seed": 0,
+      "fid": 39.17336353731952,
+      "sec_per_img": 0.07256141829490662
+    },
+    {
+      "sampler": "ddpm",
+      "steps": 100,
+      "seed": 0,
+      "fid": 41.75964881726972,
+      "sec_per_img": 0.029586395502090454
+    },
+    {
+      "sampler": "ddpm",
+      "steps": 50,
+      "seed": 0,
+      "fid": 45.01949886800679,
+      "sec_per_img": 0.014774525403976441
+    },
+    {
+      "sampler": "ddpm",
+      "steps": 10,
+      "seed": 0,
+      "fid": 60.641510688522175,
+      "sec_per_img": 0.0029554877281188965
+    },
+    {
+      "sampler": "ddim",
+      "steps": 1000,
+      "seed": 0,
+      "fid": 49.711103615201836,
+      "sec_per_img": 0.28360952019691466
+    },
+    {
+      "sampler": "ddim",
+      "steps": 250,
+      "seed": 0,
+      "fid": 50.3954529442758,
+      "sec_per_img": 0.06931999838352203
+    },
+    {
+      "sampler": "ddim",
+      "steps": 100,
+      "seed": 0,
+      "fid": 51.75739873739067,
+      "sec_per_img": 0.02776069974899292
+    },
+    {
+      "sampler": "ddim",
+      "steps": 50,
+      "seed": 0,
+      "fid": 54.230480852656825,
+      "sec_per_img": 0.013898163318634034
+    },
+    {
+      "sampler": "ddim",
+      "steps": 10,
+      "seed": 0,
+      "fid": 88.63799703487535,
+      "sec_per_img": 0.002814863443374634
+    }
+  ],
+  "vae": [],
+  "sampling_precision": "fp32",
+  "ddpm_x0_clipping": true,
+  "ddpm_train_args": {
+    "frac": 1.0,
+    "out": "runs/quick_frac1.0",
+    "data_root": "data",
+    "train_steps": 5000,
+    "batch": 128,
+    "lr": 0.0002,
+    "warmup": 500,
+    "ema": 0.9995,
+    "ch": 32,
+    "T": 1000,
+    "seed": 0,
+    "log_every": 500,
+    "force": false
+  }
+}

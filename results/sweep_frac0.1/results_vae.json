@@ -1,0 +1,40 @@
+{
+  "run": "runs/quick_frac0.1",
+  "n": 2000,
+  "noise_floor_fid": 7.9635112714088905,
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": true,
+    "gpu": "NVIDIA A100-PCIE-40GB MIG 2g.10gb",
+    "host": "n0802",
+    "slurm_job": "1778107"
+  },
+  "ddpm": [],
+  "vae": [
+    {
+      "name": "vae_s0.03",
+      "sigma2": 0.03,
+      "seed": 0,
+      "fid": 114.11292511214668,
+      "fid_train_ref": 114.57526485432118,
+      "sec_per_img": 0.0001522938013076782
+    },
+    {
+      "name": "vae_s0.1",
+      "sigma2": 0.1,
+      "seed": 0,
+      "fid": 86.4250379366757,
+      "fid_train_ref": 86.89485886719712,
+      "sec_per_img": 1.697230339050293e-05
+    },
+    {
+      "name": "vae_s0.3",
+      "sigma2": 0.3,
+      "seed": 0,
+      "fid": 68.59492264039275,
+      "fid_train_ref": 69.0662612451975,
+      "sec_per_img": 1.69525146484375e-05
+    }
+  ],
+  "sampling_precision": "torch.bfloat16"
+}

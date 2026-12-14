@@ -10,7 +10,7 @@ Sandeep Chowdary Kotapati, Sukesh Reddy Rayalacheruvu
 | | |
 |---|---|
 | Report (PDF) | [`report/DS677_DDPM_report.pdf`](report/DS677_DDPM_report.pdf) |
-| Video presentation | [Google Drive](https://drive.google.com/file/d/1HYfECk1vB7kCFu5Tuaz8gSR5O_VJ5NPp/view?usp=sharing) |
+| Video presentation | [Google Drive](https://drive.google.com/file/d/1LifKzh7zAiv5y2F-v5xfHmVWPbKwC4rA/view?usp=sharing) |
 | Demo notebook | [`demo/demo.ipynb`](demo/demo.ipynb) |
 | All results | [`results/RESULTS.md`](results/RESULTS.md) |
 | Paper | Ho, Jain & Abbeel, [Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239), NeurIPS 2020 |

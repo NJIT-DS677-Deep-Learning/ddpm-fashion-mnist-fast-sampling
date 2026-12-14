@@ -1,0 +1,27 @@
+{
+  "model": "vae",
+  "frac": 0.1,
+  "sigma2": 0.1,
+  "n_train": 6000,
+  "params": 1777345,
+  "train_time_s": 50.188251972198486,
+  "args": {
+    "frac": 0.1,
+    "out": "runs/quick_frac0.1",
+    "data_root": "data",
+    "train_steps": 5000,
+    "batch": 128,
+    "lr": 0.001,
+    "z_dim": 32,
+    "sigma2": 0.1,
+    "seed": 0,
+    "force": false
+  },
+  "env": {
+    "torch": "2.15.0+cu132",
+    "cuda": true,
+    "gpu": "NVIDIA A100-PCIE-40GB MIG 2g.10gb",
+    "host": "n0802",
+    "slurm_job": "1778107"
+  }
+}

@@ -1,0 +1,376 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[#1]}}}
+\newcommand{\xh}{\hat{x}_0}
+
+\title{\textbf{Learning to Denoise: What Makes a DDPM Generate Good Images?}}
+\author{Sandeep Chowdary Kotapati \and Sukesh Reddy Rayalacheruvu\\[4pt]
+\small DS 677 Deep Learning, NJIT, Fall 2026 (Research Track), Project Milestone 3}
+\date{December 13, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+\small
+\begin{tabular}{r >{\raggedright\arraybackslash}p{0.70\linewidth}}
+\textbf{Repository:} & \url{https://github.com/NJIT-DS677-Deep-Learning/ddpm-fashion-mnist-fast-sampling}\\
+\textbf{Video:} & \url{https://drive.google.com/file/d/1HYfECk1vB7kCFu5Tuaz8gSR5O_VJ5NPp/view?usp=sharing}\\
+\textbf{Paper:} & J.~Ho, A.~Jain, P.~Abbeel, \emph{Denoising Diffusion Probabilistic Models}, NeurIPS 2020, \url{https://arxiv.org/abs/2006.11239}\\
+\textbf{Dataset:} & Fashion-MNIST, \url{https://huggingface.co/datasets/zalando-datasets/fashion_mnist}\\
+\end{tabular}
+\end{center}
+
+\paragraph{Claim (approved at the Milestone-2 meeting).}
+\begin{quote}
+\emph{``We claim that a DDPM sampled with only 50 steps keeps its FID within 10\% of full 1,000-step sampling on Fashion-MNIST, and we will test it against a VAE baseline on Fashion-MNIST.''}
+\end{quote}
+
+\begin{abstract}
+A DDPM generates an image by running a denoising network 1000 times in a row, which is slow. We asked how much image quality is actually lost if we sample from the same trained model with far fewer steps. We trained a DDPM from scratch on Fashion-MNIST and sampled it with 1000, 250, 100, 50 and 10 steps, using both the original ancestral sampler (with timestep respacing) and DDIM, and compared it with a VAE baseline. As a perturbation study we repeated everything with models trained on 10\%, 25\%, 50\% and 100\% of the training set, all as batch jobs on NJIT's Wulver cluster. Our claim does not hold: at 50 steps the FID is 22\% worse than at 1000 steps with the ancestral sampler (45.0 vs.\ 37.0) and 46\% worse with DDIM (54.2), and the same pattern appears at every training-set size. Quality stays within our 10\% tolerance down to about 250 steps. Even at 50 steps the DDPM is clearly better than the VAE (FID 67.0). Along the way we found that, for our small model, the ancestral sampler only works if the predicted clean image is clipped at every step, as in the official DDPM code; without clipping most samples turn completely black or white.
+\end{abstract}
+
+%==========================================================================
+\section{Model and Claim}
+%==========================================================================
+
+\subsection{How a DDPM works}
+A DDPM \cite{ho2020} starts from a fixed \emph{forward process} that adds a small amount of Gaussian noise to an image $x_0$ at each of $T=1000$ steps:
+\begin{equation}
+q(x_t \mid x_{t-1}) = \mathcal{N}\big(\sqrt{1-\beta_t}\,x_{t-1},\ \beta_t I\big),
+\end{equation}
+where $\beta_t$ increases linearly from $10^{-4}$ to $0.02$. Because every step is Gaussian, we can jump directly to any step:
+$x_t = \sqrt{\bar\alpha_t}\,x_0 + \sqrt{1-\bar\alpha_t}\,\epsilon$, with $\bar\alpha_t=\prod_{s\le t}(1-\beta_s)$ and $\epsilon\sim\mathcal{N}(0,I)$. At $t=T$ almost nothing of the image is left (Figure~\ref{fig:forward}). A neural network $\epsilon_\theta(x_t,t)$ is then trained to predict the noise that was added, using a plain mean squared error:
+\begin{equation}
+L_{\text{simple}} = \mathbb{E}_{x_0,\,t,\,\epsilon}\,\big\|\epsilon - \epsilon_\theta(x_t, t)\big\|^2 .
+\end{equation}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/fig_forward.png}
+\caption{Left: the linear noise schedule, showing the share of the signal variance that is kept ($\bar\alpha_t$) and the noise variance ($1-\bar\alpha_t$). Right: the forward process applied to a Fashion-MNIST test image.}
+\label{fig:forward}
+\end{figure}
+
+To generate an image we run the process backwards. We start from pure noise $x_T$ and, at every step, use the network to estimate the clean image $\xh = (x_t - \sqrt{1-\bar\alpha_t}\,\epsilon_\theta)/\sqrt{\bar\alpha_t}$, compute the mean of $q(x_{t-1}\mid x_t,\xh)$, and add a little fresh noise with variance $\tilde\beta_t=\beta_t(1-\bar\alpha_{t-1})/(1-\bar\alpha_t)$. This is the \emph{ancestral} sampler, and it needs 1000 network evaluations per image. That cost is what our claim is about. Figure~\ref{fig:reverse} shows the sampler at work with our trained model. The kind of garment is already decided early in the process, and the later steps mostly add detail, which is what made us suspect that not all 1000 steps are needed.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/fig_reverse.png}
+\caption{Generating four images with the ancestral sampler (1000 steps, model trained on 100\% of the data). Top row: the image $x_t$ during sampling. Bottom row: the model's estimate $\hat{x}_0$ of the final image at the same step. From our demo notebook.}
+\label{fig:reverse}
+\end{figure}
+
+\paragraph{Why DDPM mattered.} Before DDPM, the best image generators were GANs \cite{goodfellow2014}. GANs produce sharp images, but their adversarial training is unstable and they often miss parts of the data distribution (mode collapse). VAEs \cite{kingma2014} and normalizing flows train reliably but give blurrier samples. DDPM builds on earlier diffusion models \cite{sohl2015} and on score-based models \cite{song2019}. Its main contributions were to predict the noise $\epsilon$ instead of the image, to show that this objective is equivalent to denoising score matching at many noise levels (so that sampling is a form of annealed Langevin dynamics), and to show that the simple unweighted loss above gives the best samples. With a 35.7M-parameter U-Net trained for 800k steps, the paper reached an FID of 3.17 on CIFAR-10, which was competitive with GANs. Diffusion later became the basis of systems such as Stable Diffusion \cite{rombach2022}.
+
+\paragraph{Sampling with fewer steps.} We compare two ways of sampling the \emph{same} trained network with fewer steps $S<T$, neither of which requires retraining:
+\begin{itemize}
+\item \textbf{Timestep respacing} \cite{nichol2021} runs the ancestral sampler on an evenly spaced subset of $S$ timesteps, with the $\beta$'s recomputed so that $\bar\alpha$ matches at the visited steps. With $S=T$ it is exactly the original sampler.
+\item \textbf{DDIM} \cite{song2021} with $\eta=0$ is a deterministic sampler derived from a non-Markovian version of the forward process. It takes larger steps along a smooth path and also clips $\xh$ at every step.
+\end{itemize}
+More recent methods get down to a handful of steps with better ODE solvers \cite{lu2022}, distillation \cite{salimans2022} or consistency models \cite{song2023}, but these need new solvers or extra training. Respacing and DDIM are the simplest training-free options, which is why we chose them.
+
+\subsection{Our implementation}
+We wrote all of the code ourselves (\texttt{src/} in the repository). The noise predictor is a U-Net \cite{ronneberger2015} like the one in the paper: residual blocks with group normalization, a sinusoidal embedding of the timestep added to every block, and self-attention at the lowest resolution. Fashion-MNIST images \cite{xiao2017} are $28\times28$ grayscale; we scale them to $[-1,1]$ and pad them to $32\times32$ so that the network can downsample $32\to16\to8$. Generated images are cropped back to $28\times28$. Table~\ref{tab:config} lists the settings. Following the official DDPM code (\texttt{clip\_denoised=True}), our ancestral sampler clips $\xh$ to $[-1,1]$ before computing the posterior mean. Section~\ref{sec:breaks} shows why this matters.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Settings used for every model in this report. Only the training-set fraction changes in the perturbation study.}
+\label{tab:config}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+U-Net & base width 32, channel multipliers (1,2,2), 2 residual blocks per level, self-attention at $8\times8$, dropout 0.1, 1.62M parameters\\
+Diffusion & $T=1000$, linear $\beta$ from $10^{-4}$ to 0.02, $\epsilon$-prediction, $L_{\text{simple}}$ \\
+Training & 5{,}000 steps, batch size 128, Adam (learning rate $2\cdot10^{-4}$, 500 warm-up steps), gradient clipping at 1.0, EMA of the weights (0.9995), seed 0, bf16 mixed precision \\
+Sampling & ancestral with respacing ($\sigma_t^2=\tilde\beta_t$, $\xh$ clipped) and DDIM ($\eta=0$), at 1000, 250, 100, 50 and 10 steps, fp32 \\
+Evaluation & FID with the standard Inception-v3 features (pytorch-fid) \cite{heusel2017}; 2{,}000 generated images against the 10{,}000 test images; one sampling seed \\
+Noise floor & FID between 2{,}000 \emph{real} training images and the test set: 7.96 \\
+Hardware & NJIT Wulver, NVIDIA A100 split into 10\,GB MIG slices, Slurm batch jobs \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{How we test the claim.} Before running anything, we wrote the test into our evaluation script (\texttt{experiments/collect.py}). The claim holds for a sampler if $\mathrm{FID}(50\text{ steps}) \le 1.10 \times \mathrm{FID}(\text{ancestral}, 1000\text{ steps})$ on the same checkpoint, and if the 50-step FID is also lower than the VAE's. We also report a \emph{noise floor}, the FID between two sets of real images of the same size, to show how much of a difference between two FIDs can be explained by measurement noise alone.
+
+\paragraph{Changes from our Milestone-2 plan.} To fit our compute budget we kept the model small: a U-Net of width 32 (1.6M parameters), trained for 5k steps, with 2{,}000 generated images per FID. Everything in the plan stayed: both samplers at all five step counts, a VAE baseline at every data size, the noise floor, and the data-scale sweep with one Wulver batch job per data size and model. The one thing we dropped is repeating the key comparisons with 2--3 random seeds; we report a single seed. Because our model and FID sample size are much smaller than in the paper, our FIDs are not comparable to the published numbers. The claim itself compares samplers \emph{within} one trained model, so it is still a fair test at this scale.
+
+%==========================================================================
+\section{Baseline}
+%==========================================================================
+Our baseline is a convolutional VAE \cite{kingma2014}. The encoder has three stride-2 convolutions (64, 128 and 256 channels, with batch normalization and LeakyReLU) that map the padded image to a 32-dimensional latent code, and the decoder mirrors it with transposed convolutions and a $\tanh$ output. We chose it because it is the simplest reasonable generative model for this data: it is trained with a stable objective (the negative ELBO with a Gaussian likelihood), and it generates an image in a single pass of the decoder. It therefore sits at the ``one step'' end of the speed--quality trade-off that our claim is about.
+
+To give the VAE a fair chance, it uses the same data, preprocessing and training budget as the DDPM (5{,}000 steps at batch size 128; Adam with learning rate $10^{-3}$ and cosine decay). Its most important hyperparameter is the fixed decoder variance $\sigma^2$, which controls the balance between reconstruction sharpness and the KL term. We trained three VAEs with $\sigma^2\in\{0.03,0.1,0.3\}$ at every data size and kept the one with the lowest FID against 10{,}000 held-out \emph{training} images, so the test set was never used to pick the model.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{VAE baseline trained on 100\% of the data. Test FIDs of all three variances are shown for completeness.}
+\label{tab:vae}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Decoder variance $\sigma^2$ & FID vs.\ held-out train (selection) & FID vs.\ test & ms / image\\
+\midrule
+0.03 & 91.70 & 91.70 & 0.60$^{*}$\\
+0.1  & 76.86 & 76.87 & 0.017\\
+0.3 (selected) & 67.06 & 67.01 & 0.022\\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize $^{*}$This includes a one-time GPU warm-up, because it was the first model evaluated in its job. All three VAEs have the same architecture and therefore the same speed. Times are per image in batches of 500.}
+\end{table}
+
+The selected VAE reaches an FID of \textbf{67.0} on the test set (68.6, 67.8 and 69.3 when trained on 10\%, 25\% and 50\% of the data; $\sigma^2=0.3$ was chosen every time). Its samples (Figure~\ref{fig:vae}) show the right kinds of garments but are blurry, which is typical for a VAE with a Gaussian likelihood. It is also very fast: about 0.02\,ms per image, roughly $670\times$ faster than the DDPM at 50 steps. One limitation is that $\sigma^2=0.3$ is the largest value we tried, so a larger variance might have helped the VAE a little more. Since the DDPM at 50 steps is more than 20 FID points better, we do not think this would change the comparison.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/fig_vae_compare.png}
+\caption{Real test images next to samples from the VAE baseline, the DDPM with DDIM at 50 steps, and the DDPM with the ancestral sampler at 1000 steps (model trained on 100\% of the data).}
+\label{fig:vae}
+\end{figure}
+
+%==========================================================================
+\section{Replication Anchor}
+%==========================================================================
+The paper's main result, an FID of 3.17 on CIFAR-10, comes from a 35.7M-parameter model trained for 800k steps and evaluated on 50k samples. That is far beyond our compute budget, so we did not try to reproduce it. Instead we measured our own model's performance on Fashion-MNIST and compared it with the published result that is closest to our question: Table~1 of the DDIM paper \cite{song2021}, which samples the original DDPM CIFAR-10 model with 10 to 1000 steps. Our respaced ancestral sampler corresponds to its $\eta=1$ row ($\sigma_t^2=\tilde\beta_t$) and our DDIM sampler to its $\eta=0$ row. Since absolute FIDs cannot be compared across datasets, model sizes and sample sizes, we compare each sampler's FID \emph{relative to its own 1000-step FID}.
+
+With 1000 steps our model reaches an FID of \textbf{37.0} with the ancestral sampler and 49.7 with DDIM (2{,}000 samples; noise floor 7.96). FID estimated from 2{,}000 samples is biased upward, which is also why the noise floor is well above zero.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{FID relative to the same sampler at 1000 steps. Published values: Table~1 of \cite{song2021} (CIFAR-10). Ours: model trained on 100\% of Fashion-MNIST.}
+\label{tab:anchor}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+& Sampler & 1000 & 100 & 50 & 10 & FID at 1000 steps\\
+\midrule
+\multirow{2}{*}{Published (CIFAR-10)} & DDIM ($\eta=0$) & 1.00 & 1.03 & 1.16 & 3.31 & 4.04\\
+ & Ancestral ($\eta=1$) & 1.00 & 1.22 & 1.69 & 8.68 & 4.73\\
+\midrule
+\multirow{2}{*}{Ours (Fashion-MNIST)} & DDIM ($\eta=0$) & 1.00 & 1.04 & 1.09 & 1.78 & 49.7\\
+ & Ancestral (respaced) & 1.00 & 1.13 & 1.22 & 1.64 & 37.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What we reproduce.} Both samplers get steadily worse as steps are removed. Relative to its own 1000-step result, DDIM loses less quality than the ancestral sampler at 100 and 50 steps (at 50 steps: 1.09 vs.\ 1.22 for us, 1.16 vs.\ 1.69 in the paper). In both cases, 10 steps is where quality clearly breaks down.
+
+\paragraph{Where our results differ.} First, in the published table DDIM has a better FID than the ancestral sampler at every step count (for example 4.67 vs.\ 8.01 at 50 steps). For us it is the other way round: the ancestral sampler is better everywhere (45.0 vs.\ 54.2 at 50 steps, and 37.0 vs.\ 49.7 at 1000). Second, our ancestral sampler holds up much better at 10 steps (1.64 instead of 8.68), and even better than our DDIM. We have not isolated the reason, but we see three likely factors. (1) Our model is much smaller and trained for much less time (1.6M parameters and 5k steps, against 35.7M and 800k), so its noise predictions are less accurate. Stochastic samplers can correct errors from earlier steps, while deterministic samplers like DDIM carry them along \cite{karras2022}, which would favour the ancestral sampler when the model is imperfect. (2) Our ancestral sampler clips $\xh$ at every step. Without clipping it fails completely for our model (Section~\ref{sec:breaks}), and we did not check whether the sampler behind the published $\eta=1$ row does the same. (3) The data (simple grayscale images) and the FID protocol (2k instead of 50k samples) are different. Our conclusion is that the relative pattern (DDIM is more robust to fewer steps) replicates, while which sampler is better overall depends on the model and setup.
+
+%==========================================================================
+\section{Perturbation Study: Data-scale Sweep}
+%==========================================================================
+At the Milestone-2 meeting we chose the data-scale sweep from the perturbation menu. The one thing we change is how much of the Fashion-MNIST training set the models are trained on: 10\%, 25\%, 50\% and 100\%, which is 6k, 15k, 30k and 60k images. The subsets are class-balanced, drawn with a fixed seed, and identical for the DDPM and the VAE. Everything else stays fixed, including the architecture, noise schedule, optimizer, batch size, seed, evaluation and the \emph{number of training steps} (5k). Smaller subsets are therefore seen more often, from about 11 epochs at 100\% to 107 epochs at 10\%. For each data size we trained one DDPM and three VAEs (keeping the best, as in Section~2) and ran the full sampling sweep, both samplers at all five step counts.
+
+\paragraph{Running it on Wulver.} All experiments ran as Slurm batch jobs on Wulver, and the job scripts and logs are in \texttt{experiments/wulver/}. The first array job (\texttt{sweep\_quick.sbatch}, job 1778101) had 8 tasks, one per data size and model, which ran in parallel on A100 MIG slices (Figure~\ref{fig:wulver}). Training a DDPM took 5.6 to 7.6 minutes and each VAE task about 7.5 minutes. After we found the sampler problem described in Section~\ref{sec:breaks}, we re-sampled all four DDPM checkpoints with the corrected sampler, without retraining (\texttt{resample\_fp32.sbatch}, job 1778273, 23 to 33 minutes per task). We also ran a two-task diagnostic (\texttt{diagnose.sbatch}, job 1778274) and a final job that builds the result tables and runs the demo notebook (\texttt{demo.sbatch}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{figs/fig_wulver_run.png}
+\caption{Monitoring the first Wulver array job (1778101) from the login node: \texttt{squeue} while the 100\% DDPM task finishes sampling, the job's progress log, and \texttt{sacct} showing all 8 tasks and the dependent demo job completed with exit code 0. The FIDs of the DDPM sampler in this first run were later traced to the missing $\xh$ clipping (Section~\ref{sec:breaks}).}
+\label{fig:wulver}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Data-scale sweep: FID against the test set (2{,}000 samples, one seed; lower is better). The noise floor is 7.96 at every size.}
+\label{tab:sweep}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Sampler & Steps & 10\% (6k) & 25\% (15k) & 50\% (30k) & 100\% (60k)\\
+\midrule
+\multirow{5}{*}{Ancestral} & 1000 & 37.28 & 37.09 & 37.82 & 37.03\\
+ & 250 & 40.85 & 39.00 & 40.02 & 39.17\\
+ & 100 & 43.66 & 42.75 & 43.56 & 41.76\\
+ & 50  & 47.23 & 46.33 & 47.83 & 45.02\\
+ & 10  & 60.89 & 60.60 & 62.93 & 60.64\\
+\midrule
+\multirow{5}{*}{DDIM ($\eta=0$)} & 1000 & 49.91 & 51.42 & 53.17 & 49.71\\
+ & 250 & 50.51 & 52.02 & 53.86 & 50.40\\
+ & 100 & 51.84 & 53.47 & 55.27 & 51.76\\
+ & 50  & 54.01 & 55.80 & 57.66 & 54.23\\
+ & 10  & 88.45 & 90.74 & 91.06 & 88.64\\
+\midrule
+VAE baseline & 1 pass & 68.59 & 67.80 & 69.31 & 67.01\\
+\midrule
+\multicolumn{2}{@{}l}{FID(ancestral, 50) / FID(ancestral, 1000)} & 1.267 & 1.249 & 1.265 & 1.216\\
+\multicolumn{2}{@{}l}{FID(DDIM, 50) / FID(ancestral, 1000)} & 1.448 & 1.505 & 1.525 & 1.465\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/fig_sweep_fid_vs_data.png}
+\caption{FID against training-set size for each sampler and step count (log scales). Dashed: VAE baseline. Dotted: noise floor.}
+\label{fig:sweep}
+\end{figure}
+
+\paragraph{What we observe.} Three things stand out in Table~\ref{tab:sweep} and Figures~\ref{fig:sweep} and~\ref{fig:ratio}.
+\begin{itemize}
+\item The amount of training data has almost no effect at our training budget. The 1000-step ancestral FID only ranges from 37.0 to 37.8 and the VAE from 67.0 to 69.3, both well within the noise floor. A model trained on 6k images for 107 epochs is about as good as one trained on 60k images for 11 epochs, so with a fixed 5k-step budget our small model seems to be limited by its size and training time rather than by the amount of data. The samples in Figure~\ref{fig:sweepsamples} look almost the same for all four models. We did not check whether the models trained on small subsets memorise their training images, for example by comparing samples with their nearest training images.
+\item The claim fails at every data size, and the ratios are very similar (1.22 to 1.27 for the ancestral sampler, 1.45 to 1.53 for DDIM). Because these come from four separately trained models, the consistency is our strongest evidence that the result is not just measurement noise.
+\item The DDPM is better than the VAE at every data size in every setting except DDIM with 10 steps, so its advantage holds even with the smallest training set.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/fig_sweep_samples.png}
+\caption{DDIM samples (50 steps) from the four models of the data-scale sweep, all starting from the same noise.}
+\label{fig:sweepsamples}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.6\linewidth]{figs/fig_sweep_ratio.png}
+\caption{The ratio used in our claim, FID(50 steps) / FID(ancestral, 1000 steps), for every data size. The red dashed line is the 1.10 threshold.}
+\label{fig:ratio}
+\end{figure}
+
+%==========================================================================
+\section{Analysis and Outlook}
+%==========================================================================
+
+\subsection{Verdict}
+Using the criterion we fixed before running the experiments, \textbf{our claim does not hold}. With 50 steps the ancestral sampler's FID is 22\% higher than with 1000 steps (45.0 vs.\ 37.0), and DDIM's is 46\% higher (54.2). The tolerance we allowed was 10\%, or 3.7 FID points. The second half of the claim does hold: at 50 steps both samplers beat the VAE by a large margin (45.0 and 54.2 against 67.0). Table~\ref{tab:main} and Figure~\ref{fig:steps} show the full picture for the model trained on all the data.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Claim check for the model trained on 100\% of the data. ``Ratio'' is the FID divided by the ancestral FID at 1000 steps (37.03); our tolerance is 1.10.}
+\label{tab:main}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Sampler and steps & FID & Ratio & Within 10\%? & Better than VAE? & ms / image\\
+\midrule
+Ancestral, 1000 & 37.03 & 1.000 & reference & yes & 294.3\\
+Ancestral, 250  & 39.17 & 1.058 & yes & yes & 72.6\\
+Ancestral, 100  & 41.76 & 1.128 & no & yes & 29.6\\
+Ancestral, 50 & 45.02 & 1.216 & no & yes & 14.8\\
+Ancestral, 10   & 60.64 & 1.638 & no & yes & 3.0\\
+\midrule
+DDIM, 1000 & 49.71 & 1.343 & no & yes & 283.6\\
+DDIM, 50 & 54.23 & 1.465 & no & yes & 13.9\\
+DDIM, 10 & 88.64 & 2.394 & no & no & 2.8\\
+\bottomrule
+\end{tabular}
+\\[2pt]{\footnotesize Times: fp32, batches of 500, one 10\,GB A100 MIG slice. These are per-image times within a batch, not the latency for a single image.}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{figs/fig_fid_vs_steps.png}
+\caption{FID against the number of sampling steps for the model trained on 100\% of the data. The shaded band is our tolerance (within 10\% of the ancestral sampler at 1000 steps).}
+\label{fig:steps}
+\end{figure}
+
+We are aware that the gap between 50 and 1000 steps for the ancestral sampler (8.0 FID points) is about the same size as the noise floor (7.96), and that we only ran one sampling seed, so one comparison on its own would not be convincing. We still believe the result for three reasons: the same ratio shows up in four independently trained models (1.22 to 1.27, Table~\ref{tab:sweep}); the FID increases smoothly as steps are removed in every one of them; and the direction matches the published CIFAR-10 numbers, where neither sampler stays within 10\% at 50 steps either (Table~\ref{tab:anchor}).
+
+\subsection{Where the model breaks}\label{sec:breaks}
+
+\paragraph{Number of steps.} The ancestral sampler stays within our tolerance down to \textbf{250 steps} (ratio 1.06, a difference of 2.1 FID points, well below the noise floor). Between 250 and 100 steps it starts to lose quality (1.13), and at 10 steps it is clearly worse (1.64). DDIM changes less relative to its own 1000-step result (1.09 at 50 steps) but starts from a worse FID. At 10 steps its samples become grainy (Figure~\ref{fig:samples}) and its FID of 88.6 is worse than the VAE's. So for this model we can sample about four times faster without a measurable loss, but not twenty times faster.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{figs/fig_samples.png}
+\caption{Samples from the model trained on 100\% of the data (the first 16 of 64 per setting) and from the VAE. DDIM is deterministic, so its 1000-step and 50-step samples start from the same noise and show the same garments.}
+\label{fig:samples}
+\end{figure}
+
+\paragraph{Clipping in the ancestral sampler.} In our first Wulver run, the ancestral sampler used the unclipped form of the update, which is mathematically equivalent when the network is perfect, and sampling ran in bf16 precision. This gave FIDs between 320 and 355 at every step count and every data size, while DDIM gave about 50 from the very same checkpoints. When we looked at the images, most of them were completely black or completely white squares, with a few normal garments in between (Figure~\ref{fig:clip}). Since DDIM, which clips $\xh$, worked with the same checkpoints, we knew that training was not the problem. To find the cause, we ran a small diagnostic on the 100\% model in which we changed one thing at a time (Table~\ref{tab:diag}).
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Diagnostic on the 100\% model: ancestral sampler, same checkpoint and starting noise, 2{,}000 samples.}
+\label{tab:diag}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Run & Precision & $\xh$ clipping & FID, 1000 steps & FID, 50 steps\\
+\midrule
+First run & bf16 & no & 320.86 & 337.77\\
+Diagnostic 1 & fp32 & no & 345.63 & 326.51\\
+Diagnostic 2 & bf16 & yes & 36.23 & 45.53\\
+Final run & fp32 & yes & 37.03 & 45.02\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figs/fig_clipping.png}
+\caption{Ancestral samples (1000 steps) from the same 100\% checkpoint. Without $\xh$ clipping most samples saturate to black or white, in either precision. With clipping they look like normal garments.}
+\label{fig:clip}
+\end{figure}
+
+Using fp32 on its own did not help, while adding clipping on its own fixed the problem completely; once clipping is on, bf16 and fp32 give almost the same FID (36.2 vs.\ 37.0). So the missing clipping was the cause, not the numerical precision. Without clipping, small errors in the predicted noise can push pixel values outside the valid range, and over hundreds of noisy steps these errors build up until the image saturates. Clipping $\xh$ keeps every step tied to a valid image. Our demo notebook shows the same effect on a fresh batch: without clipping, 70\% of 64 samples come out almost entirely black or white, and with clipping none do. We suspect that a small, briefly trained model like ours makes larger errors in its noise predictions, which is why the unclipped sampler breaks down here. All final results in this report use clipping, as the official DDPM implementation does.
+
+\paragraph{Amount of training data.} Within the range we tested (6k to 60k images), we did not find a point where the model breaks: the quality and the claim ratios stay almost the same.
+
+\subsection{Limitations}
+\begin{itemize}
+\item We used one sampling seed per setting and trained one model per data size. The four sweep models act as a kind of replication, but we cannot give proper confidence intervals.
+\item FID from 2{,}000 samples is noisy and biased upward (noise floor 7.96), and Inception features computed on upscaled grayscale images are only an approximation of perceived quality.
+\item Our model is small (1.6M parameters, 5k training steps). We do not know whether the 50-vs-1000 ratio, or the need for clipping, is the same for larger and longer-trained models.
+\item The VAE variance we selected is at the edge of the range we tried.
+\end{itemize}
+
+\subsection{Outlook}
+For this model, cutting the steps without retraining costs about 20\% in FID at 50 steps, and the stochastic sampler copes with fewer steps better than DDIM. To get good samples in 10 steps or fewer, the next things we would try are a higher-order solver such as DPM-Solver \cite{lu2022}, which works without retraining, or methods that train a fast student model, such as progressive distillation \cite{salimans2022} or consistency models \cite{song2023}. Our results also suggest that adding some randomness to deterministic samplers \cite{karras2022} could help small models.
+
+Our motivation for this project came from robotics, where a robot's camera images are often noisy, blurred or partly occluded and the robot has to react in real time. On one 10\,GB slice of an A100, our model needs 294\,ms per image for 1000 steps, 14.8\,ms for 50 steps and 3\,ms for 10 steps (in batches), while the quality only drops slowly down to about 250 steps. We see three possible applications:
+\begin{itemize}
+\item \textbf{Cleaning up or completing camera images.} A diffusion model could denoise images or fill in occluded regions with a step budget that adapts to the situation: few steps when the robot has to react quickly, more when it can wait.
+\item \textbf{Synthetic training data.} Our sweep suggests that sample quality holds up with as few as 6k training images, which makes diffusion models interesting for generating extra training images of robot scenes when labelled data is scarce.
+\item \textbf{Generating actions.} Diffusion policies \cite{chi2023} use the same step-by-step denoising to generate robot actions and face the same trade-off between speed and quality. Our finding that the choice of sampler and details such as clipping matter as much as the number of steps should apply there too.
+\end{itemize}
+
+%==========================================================================
+\section*{Repository and Reproducibility}
+%==========================================================================
+The repository follows the course layout. The claim is at the top of \texttt{README.md}. \texttt{src/} contains the model, diffusion process, samplers, VAE, data loading and FID code. \texttt{experiments/} contains the evaluation and plotting script (\texttt{collect.py}) and, in \texttt{wulver/}, all Slurm job scripts and their logs. \texttt{results/} contains every number and figure in this report. \texttt{demo/demo.ipynb} is an executed notebook that walks through the data, the model's inputs and outputs, one training step, step-by-step generation, both samplers, the clipping problem, the VAE, the models trained on less data and the timing measurements. All results can be reproduced from the repository root with:
+\begin{verbatim}
+bash experiments/wulver/prep_login_node.sh
+W=experiments/wulver
+JOB=$(sbatch --parsable $W/sweep_quick.sbatch)            # train + evaluate
+FP=$(sbatch --parsable -d afterok:$JOB $W/resample_fp32.sbatch)
+sbatch -d afterok:$FP $W/demo.sbatch                      # results/ + demo
+\end{verbatim}
+
+\paragraph{Contributions.} Sandeep Chowdary Kotapati implemented the DDPM (the U-Net, the diffusion process and both samplers) and the VAE baseline, wrote and ran the Wulver batch jobs, diagnosed and fixed the clipping problem in the ancestral sampler, and wrote most of Sections~1 and~5. Sukesh Reddy Rayalacheruvu built the FID evaluation, including the noise floor, and the scripts that produce our result tables and figures, analysed the data-scale sweep and the comparison with the DDIM paper, maintained the repository, and wrote most of Sections~2 to~4. Together we designed the claim, built the demo notebook, interpreted the results, and prepared this report and the video presentation.
+
+\begin{thebibliography}{99}\small
+\bibitem{ho2020} J.~Ho, A.~Jain, P.~Abbeel. Denoising Diffusion Probabilistic Models. \emph{NeurIPS}, 2020. arXiv:2006.11239.
+\bibitem{song2021} J.~Song, C.~Meng, S.~Ermon. Denoising Diffusion Implicit Models. \emph{ICLR}, 2021. arXiv:2010.02502.
+\bibitem{nichol2021} A.~Nichol, P.~Dhariwal. Improved Denoising Diffusion Probabilistic Models. \emph{ICML}, 2021. arXiv:2102.09672.
+\bibitem{kingma2014} D.~P.~Kingma, M.~Welling. Auto-Encoding Variational Bayes. \emph{ICLR}, 2014. arXiv:1312.6114.
+\bibitem{goodfellow2014} I.~Goodfellow et al. Generative Adversarial Nets. \emph{NeurIPS}, 2014. arXiv:1406.2661.
+\bibitem{sohl2015} J.~Sohl-Dickstein, E.~Weiss, N.~Maheswaranathan, S.~Ganguli. Deep Unsupervised Learning using Nonequilibrium Thermodynamics. \emph{ICML}, 2015. arXiv:1503.03585.
+\bibitem{song2019} Y.~Song, S.~Ermon. Generative Modeling by Estimating Gradients of the Data Distribution. \emph{NeurIPS}, 2019. arXiv:1907.05600.
+\bibitem{ronneberger2015} O.~Ronneberger, P.~Fischer, T.~Brox. U-Net: Convolutional Networks for Biomedical Image Segmentation. \emph{MICCAI}, 2015. arXiv:1505.04597.
+\bibitem{heusel2017} M.~Heusel, H.~Ramsauer, T.~Unterthiner, B.~Nessler, S.~Hochreiter. GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium. \emph{NeurIPS}, 2017. arXiv:1706.08500.
+\bibitem{xiao2017} H.~Xiao, K.~Rasul, R.~Vollgraf. Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms. arXiv:1708.07747, 2017.
+\bibitem{rombach2022} R.~Rombach, A.~Blattmann, D.~Lorenz, P.~Esser, B.~Ommer. High-Resolution Image Synthesis with Latent Diffusion Models. \emph{CVPR}, 2022. arXiv:2112.10752.
+\bibitem{karras2022} T.~Karras, M.~Aittala, T.~Aila, S.~Laine. Elucidating the Design Space of Diffusion-Based Generative Models. \emph{NeurIPS}, 2022. arXiv:2206.00364.
+\bibitem{lu2022} C.~Lu, Y.~Zhou, F.~Bao, J.~Chen, C.~Li, J.~Zhu. DPM-Solver: A Fast ODE Solver for Diffusion Probabilistic Model Sampling in Around 10 Steps. \emph{NeurIPS}, 2022. arXiv:2206.00927.
+\bibitem{salimans2022} T.~Salimans, J.~Ho. Progressive Distillation for Fast Sampling of Diffusion Models. \emph{ICLR}, 2022. arXiv:2202.00512.
+\bibitem{song2023} Y.~Song, P.~Dhariwal, M.~Chen, I.~Sutskever. Consistency Models. \emph{ICML}, 2023. arXiv:2303.01469.
+\bibitem{chi2023} C.~Chi, S.~Feng, Y.~Du, Z.~Xu, E.~Cousineau, B.~Burchfiel, S.~Song. Diffusion Policy: Visuomotor Policy Learning via Action Diffusion. \emph{RSS}, 2023. arXiv:2303.04137.
+\end{thebibliography}
+
+\end{document}
