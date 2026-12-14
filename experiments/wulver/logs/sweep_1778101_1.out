@@ -1,0 +1,117 @@
+job 1778104 task 1 model=ddpm frac=0.25 steps=5000 n_fid=2000 host=n0802 Sun Dec 13 05:56:14 PM EST 2026
+Sun Dec 13 17:56:14 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.159.04             Driver Version: 580.159.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:3B:00.0 Off |                   On |
+| N/A   30C    P0             33W /  250W |     249MiB /  40960MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA A100-PCIE-40GB          On  |   00000000:D8:00.0 Off |                   On |
+| N/A   31C    P0             32W /  250W |     249MiB /  40960MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| MIG devices:                                                                            |
++------------------+----------------------------------+-----------+-----------------------+
+| GPU  GI  CI  MIG |              Shared Memory-Usage |        Vol|        Shared         |
+|      ID  ID  Dev |                Shared BAR1-Usage | SM     Unc| CE ENC  DEC  OFA  JPG |
+|                  |                                  |        ECC|                       |
+|==================+==================================+===========+=======================|
+|  0    5   0   0  |              71MiB /  9984MiB    | 28      0 |  2   0    1    0    0 |
+|                  |               0MiB /  6105MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+[ddpm] frac=0.25 n_train=15000 params=1.62M device=cuda
+step 500/5000 loss 0.2286 0.8 min
+step 1000/5000 loss 0.0495 1.3 min
+step 1500/5000 loss 0.0431 1.8 min
+step 2000/5000 loss 0.0395 2.4 min
+step 2500/5000 loss 0.0375 2.9 min
+step 3000/5000 loss 0.0361 3.5 min
+step 3500/5000 loss 0.0349 4.0 min
+step 4000/5000 loss 0.0346 4.5 min
+step 4500/5000 loss 0.0335 5.1 min
+step 5000/5000 loss 0.0333 5.6 min
+done in 5.6 min
+noise floor (n=2000 real train vs test): 7.963
+10 DDPM settings to sample (0 already done): ddpm-1000(seed 0), ddpm-250(seed 0), ddpm-100(seed 0), ddpm-50(seed 0), ddpm-10(seed 0), ddim-1000(seed 0), ddim-250(seed 0), ddim-100(seed 0), ddim-50(seed 0), ddim-10(seed 0)
+[1/10] sampling 2000 images: ddpm, 1000 steps, seed 0
+  ddpm-1000: batch 1/4 |   1.5 min so far | this setting ~  4.5 min left | whole cell ~  15.5 min left
+  ddpm-1000: batch 2/4 |   3.0 min so far | this setting ~  3.0 min left | whole cell ~  13.9 min left
+  ddpm-1000: batch 3/4 |   4.5 min so far | this setting ~  1.5 min left | whole cell ~  12.4 min left
+  ddpm-1000: batch 4/4 |   6.0 min so far | this setting ~  0.0 min left | whole cell ~  10.9 min left
+ddpm  steps= 1000 seed=0 FID= 355.328  179.25 ms/img
+[2/10] sampling 2000 images: ddpm, 250 steps, seed 0
+  ddpm-250: batch 1/4 |   0.4 min so far | this setting ~  1.1 min left | whole cell ~  10.5 min left
+  ddpm-250: batch 2/4 |   0.7 min so far | this setting ~  0.7 min left | whole cell ~  10.1 min left
+  ddpm-250: batch 3/4 |   1.1 min so far | this setting ~  0.4 min left | whole cell ~   9.7 min left
+  ddpm-250: batch 4/4 |   1.5 min so far | this setting ~  0.0 min left | whole cell ~   9.4 min left
+ddpm  steps=  250 seed=0 FID= 334.987  44.63 ms/img
+[3/10] sampling 2000 images: ddpm, 100 steps, seed 0
+  ddpm-100: batch 1/4 |   0.1 min so far | this setting ~  0.4 min left | whole cell ~   9.2 min left
+  ddpm-100: batch 2/4 |   0.3 min so far | this setting ~  0.3 min left | whole cell ~   9.0 min left
+  ddpm-100: batch 3/4 |   0.4 min so far | this setting ~  0.1 min left | whole cell ~   8.9 min left
+  ddpm-100: batch 4/4 |   0.6 min so far | this setting ~  0.0 min left | whole cell ~   8.7 min left
+ddpm  steps=  100 seed=0 FID= 345.883  17.81 ms/img
+[4/10] sampling 2000 images: ddpm, 50 steps, seed 0
+  ddpm-50: batch 1/4 |   0.1 min so far | this setting ~  0.2 min left | whole cell ~   8.7 min left
+  ddpm-50: batch 2/4 |   0.1 min so far | this setting ~  0.1 min left | whole cell ~   8.6 min left
+  ddpm-50: batch 3/4 |   0.2 min so far | this setting ~  0.1 min left | whole cell ~   8.5 min left
+  ddpm-50: batch 4/4 |   0.3 min so far | this setting ~  0.0 min left | whole cell ~   8.4 min left
+ddpm  steps=   50 seed=0 FID= 337.440  8.86 ms/img
+[5/10] sampling 2000 images: ddpm, 10 steps, seed 0
+  ddpm-10: batch 1/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   8.3 min left
+  ddpm-10: batch 2/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   8.3 min left
+  ddpm-10: batch 3/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   8.3 min left
+  ddpm-10: batch 4/4 |   0.1 min so far | this setting ~  0.0 min left | whole cell ~   8.3 min left
+ddpm  steps=   10 seed=0 FID= 339.301  1.75 ms/img
+[6/10] sampling 2000 images: ddim, 1000 steps, seed 0
+  ddim-1000: batch 1/4 |   1.5 min so far | this setting ~  4.4 min left | whole cell ~   6.8 min left
+  ddim-1000: batch 2/4 |   3.0 min so far | this setting ~  3.0 min left | whole cell ~   5.4 min left
+  ddim-1000: batch 3/4 |   4.5 min so far | this setting ~  1.5 min left | whole cell ~   3.9 min left
+  ddim-1000: batch 4/4 |   5.9 min so far | this setting ~  0.0 min left | whole cell ~   2.4 min left
+ddim  steps= 1000 seed=0 FID=  51.282  177.83 ms/img
+[7/10] sampling 2000 images: ddim, 250 steps, seed 0
+  ddim-250: batch 1/4 |   0.4 min so far | this setting ~  1.1 min left | whole cell ~   2.1 min left
+  ddim-250: batch 2/4 |   0.7 min so far | this setting ~  0.7 min left | whole cell ~   1.7 min left
+  ddim-250: batch 3/4 |   1.1 min so far | this setting ~  0.4 min left | whole cell ~   1.3 min left
+  ddim-250: batch 4/4 |   1.5 min so far | this setting ~  0.0 min left | whole cell ~   0.9 min left
+ddim  steps=  250 seed=0 FID=  51.957  44.47 ms/img
+[8/10] sampling 2000 images: ddim, 100 steps, seed 0
+  ddim-100: batch 1/4 |   0.1 min so far | this setting ~  0.4 min left | whole cell ~   0.8 min left
+  ddim-100: batch 2/4 |   0.3 min so far | this setting ~  0.3 min left | whole cell ~   0.7 min left
+  ddim-100: batch 3/4 |   0.4 min so far | this setting ~  0.1 min left | whole cell ~   0.5 min left
+  ddim-100: batch 4/4 |   0.6 min so far | this setting ~  0.0 min left | whole cell ~   0.4 min left
+ddim  steps=  100 seed=0 FID=  53.424  17.74 ms/img
+[9/10] sampling 2000 images: ddim, 50 steps, seed 0
+  ddim-50: batch 1/4 |   0.1 min so far | this setting ~  0.2 min left | whole cell ~   0.3 min left
+  ddim-50: batch 2/4 |   0.1 min so far | this setting ~  0.1 min left | whole cell ~   0.2 min left
+  ddim-50: batch 3/4 |   0.2 min so far | this setting ~  0.1 min left | whole cell ~   0.1 min left
+  ddim-50: batch 4/4 |   0.3 min so far | this setting ~  0.0 min left | whole cell ~   0.1 min left
+ddim  steps=   50 seed=0 FID=  55.801  8.81 ms/img
+[10/10] sampling 2000 images: ddim, 10 steps, seed 0
+  ddim-10: batch 1/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+  ddim-10: batch 2/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+  ddim-10: batch 3/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+  ddim-10: batch 4/4 |   0.1 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+ddim  steps=   10 seed=0 FID=  90.495  1.75 ms/img
+wrote runs/quick_frac0.25/results.json
+JobID           JobName  Partition    Account      State    Elapsed ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- -------- 
+1778101_1    ddpm_sweep course_gpu 2026-fall+    RUNNING   00:28:36      0:0 
+1778101_1.b+      batch            2026-fall+    RUNNING   00:28:36      0:0 
+1778101_1.e+     extern            2026-fall+    RUNNING   00:28:36      0:0 
+done Sun Dec 13 06:24:41 PM EST 2026

@@ -1,0 +1,78 @@
+job 1778108 task 5 model=vae frac=0.25 steps=5000 n_fid=2000 host=n0802 Sun Dec 13 05:56:14 PM EST 2026
+Sun Dec 13 17:56:14 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.159.04             Driver Version: 580.159.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:3B:00.0 Off |                   On |
+| N/A   30C    P0             33W /  250W |     249MiB /  40960MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA A100-PCIE-40GB          On  |   00000000:D8:00.0 Off |                   On |
+| N/A   31C    P0             32W /  250W |     249MiB /  40960MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| MIG devices:                                                                            |
++------------------+----------------------------------+-----------+-----------------------+
+| GPU  GI  CI  MIG |              Shared Memory-Usage |        Vol|        Shared         |
+|      ID  ID  Dev |                Shared BAR1-Usage | SM     Unc| CE ENC  DEC  OFA  JPG |
+|                  |                                  |        ECC|                       |
+|==================+==================================+===========+=======================|
+|  1    5   0   0  |              71MiB /  9984MiB    | 28      0 |  2   0    1    0    0 |
+|                  |               0MiB /  6105MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+[vae_s0.03] step 500 loss 589.1 rec 510.0 kl 79.1
+[vae_s0.03] step 1000 loss 474.1 rec 395.9 kl 78.2
+[vae_s0.03] step 1500 loss 462.0 rec 383.5 kl 78.5
+[vae_s0.03] step 2000 loss 406.9 rec 329.1 kl 77.7
+[vae_s0.03] step 2500 loss 434.1 rec 355.4 kl 78.7
+[vae_s0.03] step 3000 loss 351.9 rec 274.4 kl 77.5
+[vae_s0.03] step 3500 loss 385.1 rec 306.5 kl 78.7
+[vae_s0.03] step 4000 loss 357.0 rec 277.1 kl 79.9
+[vae_s0.03] step 4500 loss 324.9 rec 247.0 kl 77.8
+[vae_s0.03] step 5000 loss 401.5 rec 321.2 kl 80.4
+[vae_s0.1] step 500 loss 227.7 rec 176.1 kl 51.6
+[vae_s0.1] step 1000 loss 187.8 rec 136.5 kl 51.3
+[vae_s0.1] step 1500 loss 184.8 rec 134.0 kl 50.8
+[vae_s0.1] step 2000 loss 166.8 rec 114.9 kl 51.9
+[vae_s0.1] step 2500 loss 175.5 rec 124.5 kl 51.0
+[vae_s0.1] step 3000 loss 151.8 rec 100.7 kl 51.0
+[vae_s0.1] step 3500 loss 163.2 rec 111.9 kl 51.3
+[vae_s0.1] step 4000 loss 151.4 rec 97.6 kl 53.8
+[vae_s0.1] step 4500 loss 142.0 rec 90.6 kl 51.4
+[vae_s0.1] step 5000 loss 167.0 rec 113.5 kl 53.5
+[vae_s0.3] step 500 loss 100.7 rec 72.4 kl 28.3
+[vae_s0.3] step 1000 loss 88.5 rec 60.9 kl 27.6
+[vae_s0.3] step 1500 loss 87.0 rec 59.6 kl 27.4
+[vae_s0.3] step 2000 loss 83.8 rec 55.0 kl 28.7
+[vae_s0.3] step 2500 loss 84.2 rec 56.3 kl 27.9
+[vae_s0.3] step 3000 loss 77.3 rec 49.1 kl 28.2
+[vae_s0.3] step 3500 loss 81.5 rec 53.7 kl 27.8
+[vae_s0.3] step 4000 loss 76.4 rec 47.1 kl 29.3
+[vae_s0.3] step 4500 loss 72.8 rec 44.9 kl 27.9
+[vae_s0.3] step 5000 loss 82.5 rec 53.5 kl 29.0
+noise floor (n=2000 real train vs test): 7.964
+0 DDPM settings to sample (0 already done): 
+vae_s0.03 seed=0 FID=101.330 (train-ref 101.643) 0.151 ms/img
+vae_s0.1 seed=0 FID=83.905 (train-ref 84.138) 0.017 ms/img
+vae_s0.3 seed=0 FID=67.802 (train-ref 68.004) 0.017 ms/img
+wrote runs/quick_frac0.25/results_vae.json
+JobID           JobName  Partition    Account      State    Elapsed ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- -------- 
+1778101_5    ddpm_sweep course_gpu 2026-fall+    RUNNING   00:07:27      0:0 
+1778101_5.b+      batch            2026-fall+    RUNNING   00:07:27      0:0 
+1778101_5.e+     extern            2026-fall+    RUNNING   00:07:27      0:0 
+done Sun Dec 13 06:03:32 PM EST 2026

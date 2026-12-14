@@ -1,0 +1,17 @@
+diagnostic bf16_clip job 1778274 host=n0802 Sun Dec 13 07:07:38 PM EST 2026
+noise floor (n=2000 real train vs test): 7.964
+2 DDPM settings to sample (0 already done): ddpm-1000(seed 0), ddpm-50(seed 0)
+[1/2] sampling 2000 images: ddpm, 1000 steps, seed 0
+  ddpm-1000: batch 1/4 |   1.5 min so far | this setting ~  4.5 min left | whole cell ~   4.8 min left
+  ddpm-1000: batch 2/4 |   3.0 min so far | this setting ~  3.0 min left | whole cell ~   3.3 min left
+  ddpm-1000: batch 3/4 |   4.4 min so far | this setting ~  1.5 min left | whole cell ~   1.8 min left
+  ddpm-1000: batch 4/4 |   5.9 min so far | this setting ~  0.0 min left | whole cell ~   0.3 min left
+ddpm  steps= 1000 seed=0 FID=  36.230  176.75 ms/img
+[2/2] sampling 2000 images: ddpm, 50 steps, seed 0
+  ddpm-50: batch 1/4 |   0.1 min so far | this setting ~  0.2 min left | whole cell ~   0.2 min left
+  ddpm-50: batch 2/4 |   0.1 min so far | this setting ~  0.1 min left | whole cell ~   0.1 min left
+  ddpm-50: batch 3/4 |   0.2 min so far | this setting ~  0.1 min left | whole cell ~   0.1 min left
+  ddpm-50: batch 4/4 |   0.3 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+ddpm  steps=   50 seed=0 FID=  45.525  8.75 ms/img
+wrote runs/quick_frac1.0/results_diag_bf16_clip.json
+done Sun Dec 13 07:15:56 PM EST 2026

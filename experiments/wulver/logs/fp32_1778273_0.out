@@ -1,0 +1,70 @@
+job 1778276 task 0 frac=0.1 (fp32 + x0 clipping) host=n0802 Sun Dec 13 07:07:38 PM EST 2026
+noise floor (n=2000 real train vs test): 7.963
+10 DDPM settings to sample (0 already done): ddpm-1000(seed 0), ddpm-250(seed 0), ddpm-100(seed 0), ddpm-50(seed 0), ddpm-10(seed 0), ddim-1000(seed 0), ddim-250(seed 0), ddim-100(seed 0), ddim-50(seed 0), ddim-10(seed 0)
+[1/10] sampling 2000 images: ddpm, 1000 steps, seed 0
+  ddpm-1000: batch 1/4 |   1.7 min so far | this setting ~  5.0 min left | whole cell ~  17.0 min left
+  ddpm-1000: batch 2/4 |   3.3 min so far | this setting ~  3.3 min left | whole cell ~  15.3 min left
+  ddpm-1000: batch 3/4 |   4.9 min so far | this setting ~  1.6 min left | whole cell ~  13.6 min left
+  ddpm-1000: batch 4/4 |   6.5 min so far | this setting ~  0.0 min left | whole cell ~  11.9 min left
+ddpm  steps= 1000 seed=0 FID=  37.285  195.87 ms/img
+[2/10] sampling 2000 images: ddpm, 250 steps, seed 0
+  ddpm-250: batch 1/4 |   0.4 min so far | this setting ~  1.2 min left | whole cell ~  11.5 min left
+  ddpm-250: batch 2/4 |   0.8 min so far | this setting ~  0.8 min left | whole cell ~  11.0 min left
+  ddpm-250: batch 3/4 |   1.2 min so far | this setting ~  0.4 min left | whole cell ~  10.6 min left
+  ddpm-250: batch 4/4 |   1.6 min so far | this setting ~  0.0 min left | whole cell ~  10.2 min left
+ddpm  steps=  250 seed=0 FID=  40.852  48.62 ms/img
+[3/10] sampling 2000 images: ddpm, 100 steps, seed 0
+  ddpm-100: batch 1/4 |   0.2 min so far | this setting ~  0.5 min left | whole cell ~  10.0 min left
+  ddpm-100: batch 2/4 |   0.3 min so far | this setting ~  0.3 min left | whole cell ~   9.9 min left
+  ddpm-100: batch 3/4 |   0.5 min so far | this setting ~  0.2 min left | whole cell ~   9.7 min left
+  ddpm-100: batch 4/4 |   0.6 min so far | this setting ~  0.0 min left | whole cell ~   9.5 min left
+ddpm  steps=  100 seed=0 FID=  43.663  19.42 ms/img
+[4/10] sampling 2000 images: ddpm, 50 steps, seed 0
+  ddpm-50: batch 1/4 |   0.1 min so far | this setting ~  0.2 min left | whole cell ~   9.4 min left
+  ddpm-50: batch 2/4 |   0.2 min so far | this setting ~  0.2 min left | whole cell ~   9.3 min left
+  ddpm-50: batch 3/4 |   0.2 min so far | this setting ~  0.1 min left | whole cell ~   9.3 min left
+  ddpm-50: batch 4/4 |   0.3 min so far | this setting ~  0.0 min left | whole cell ~   9.1 min left
+ddpm  steps=   50 seed=0 FID=  47.232  9.62 ms/img
+[5/10] sampling 2000 images: ddpm, 10 steps, seed 0
+  ddpm-10: batch 1/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   9.0 min left
+  ddpm-10: batch 2/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   9.0 min left
+  ddpm-10: batch 3/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   8.9 min left
+  ddpm-10: batch 4/4 |   0.1 min so far | this setting ~  0.0 min left | whole cell ~   8.9 min left
+ddpm  steps=   10 seed=0 FID=  60.891  1.88 ms/img
+[6/10] sampling 2000 images: ddim, 1000 steps, seed 0
+  ddim-1000: batch 1/4 |   1.6 min so far | this setting ~  4.9 min left | whole cell ~   7.4 min left
+  ddim-1000: batch 2/4 |   3.2 min so far | this setting ~  3.2 min left | whole cell ~   5.8 min left
+  ddim-1000: batch 3/4 |   4.8 min so far | this setting ~  1.6 min left | whole cell ~   4.2 min left
+  ddim-1000: batch 4/4 |   6.5 min so far | this setting ~  0.0 min left | whole cell ~   2.6 min left
+ddim  steps= 1000 seed=0 FID=  49.911  193.67 ms/img
+[7/10] sampling 2000 images: ddim, 250 steps, seed 0
+  ddim-250: batch 1/4 |   0.4 min so far | this setting ~  1.2 min left | whole cell ~   2.2 min left
+  ddim-250: batch 2/4 |   0.8 min so far | this setting ~  0.8 min left | whole cell ~   1.8 min left
+  ddim-250: batch 3/4 |   1.2 min so far | this setting ~  0.4 min left | whole cell ~   1.4 min left
+  ddim-250: batch 4/4 |   1.6 min so far | this setting ~  0.0 min left | whole cell ~   1.0 min left
+ddim  steps=  250 seed=0 FID=  50.508  48.50 ms/img
+[8/10] sampling 2000 images: ddim, 100 steps, seed 0
+  ddim-100: batch 1/4 |   0.2 min so far | this setting ~  0.5 min left | whole cell ~   0.9 min left
+  ddim-100: batch 2/4 |   0.3 min so far | this setting ~  0.3 min left | whole cell ~   0.7 min left
+  ddim-100: batch 3/4 |   0.5 min so far | this setting ~  0.2 min left | whole cell ~   0.5 min left
+  ddim-100: batch 4/4 |   0.6 min so far | this setting ~  0.0 min left | whole cell ~   0.4 min left
+ddim  steps=  100 seed=0 FID=  51.843  19.28 ms/img
+[9/10] sampling 2000 images: ddim, 50 steps, seed 0
+  ddim-50: batch 1/4 |   0.1 min so far | this setting ~  0.2 min left | whole cell ~   0.3 min left
+  ddim-50: batch 2/4 |   0.2 min so far | this setting ~  0.2 min left | whole cell ~   0.2 min left
+  ddim-50: batch 3/4 |   0.2 min so far | this setting ~  0.1 min left | whole cell ~   0.1 min left
+  ddim-50: batch 4/4 |   0.3 min so far | this setting ~  0.0 min left | whole cell ~   0.1 min left
+ddim  steps=   50 seed=0 FID=  54.006  9.52 ms/img
+[10/10] sampling 2000 images: ddim, 10 steps, seed 0
+  ddim-10: batch 1/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+  ddim-10: batch 2/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+  ddim-10: batch 3/4 |   0.0 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+  ddim-10: batch 4/4 |   0.1 min so far | this setting ~  0.0 min left | whole cell ~   0.0 min left
+ddim  steps=   10 seed=0 FID=  88.450  1.88 ms/img
+wrote runs/quick_frac0.1/results.json
+JobID           JobName      State    Elapsed ExitCode 
+------------ ---------- ---------- ---------- -------- 
+1778273_0     ddpm_fp32    RUNNING   00:23:44      0:0 
+1778273_0.b+      batch    RUNNING   00:23:44      0:0 
+1778273_0.e+     extern    RUNNING   00:23:44      0:0 
+done Sun Dec 13 07:31:20 PM EST 2026
